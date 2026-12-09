@@ -1,90 +1,96 @@
-﻿# Company-project
+﻿# Team Management Platform
 
-A multi-tenant SaaS platform I built for my graduation project. It handles HR management and project tracking for small-to-medium businesses.
+An enterprise HR and project management web application built with **Spring Boot 3.5** and **React 19**, featuring organization-scoped data isolation, role-based access control, attendance & payroll workflows, and sprint/issue tracking.
 
-## What it does
+## Key Features
 
-**HR side:**
-- Employee records, contracts, and org chart
-- Leave requests with 2-step approval (PM → Accounting)
-- Attendance tracking with GPS validation
-- Salary calculation based on attendance data
+### Human Resource Management (HRM)
+- **Employee & Org Management:** Employee profiles, contracts, departments, positions, and organization chart.
+- **Leave & Attendance:** Multi-step leave approval workflow (`PM → Accounting`) and GPS-validated attendance tracking.
+- **Payroll & Reporting:** Attendance-based salary calculation with PDF/Excel export (`iText7`, `Apache POI`).
 
-**Project side:**  
-- Kanban boards and sprint planning
-- Issue tracking similar to Jira
-- Time logging per task
-- Basic Gantt chart view
+### Project & Time Tracking
+- **Agile Project Management:** Kanban boards, sprint planning, issue tracking, dependencies, and custom fields.
+- **Time & Resource Tracking:** Task-level time logging, resource allocation, calendar events, and basic Gantt/analytics views.
 
-**Platform features:**
-- Multi-company support (each company is isolated)
-- 4 pricing tiers with feature gating
-- Real-time chat between team members
-- File storage with folder organization
+### Platform & Security
+- **Authentication & RBAC:** JWT access/refresh tokens, Google OAuth, rate limiting (`Bucket4j`), and company/project-level role permissions (`Owner`, `Admin`, `HR Manager`, `Project Manager`, `Member`).
+- **Organization Isolation & Plan Gating:** Request-scoped company context with UI, route-guard, and backend enforcement across subscription tiers.
+- **Storage & Notifications:** File management with Google Drive integration, email alerts (`JavaMailSender`), and in-app notifications.
 
-## Tech I used
+## Tech Stack
 
-| Part | Stack |
-|------|-------|
-| Backend | Spring Boot 3.5, JPA/Hibernate, Spring Security |
-| Database | SQL Server with tenant filtering |
-| Frontend | React 18 + Vite, TailwindCSS, Zustand |
-| Auth | JWT + refresh tokens, Google OAuth |
-| Real-time | WebSocket for chat and notifications |
+| Layer | Technologies |
+|---|---|
+| **Backend** | Java 21, Spring Boot 3.5, Spring Data JPA / Hibernate, Spring Security, SpringDoc OpenAPI |
+| **Database** | PostgreSQL (production/dev), H2 (testing) |
+| **Frontend** | React 19, Vite, TailwindCSS 4, Zustand, TanStack Query & Table, Recharts |
+| **Auth & Security** | JWT (`jjwt`), Google OAuth, Bucket4j Rate Limiting |
+| **DevOps & Tools** | Docker & Docker Compose, GitHub Actions CI/CD, Render, Vercel, Playwright |
 
-## How to run
+## Project Structure
 
-**Backend:**
+```text
+Company-project/
+├── BE/
+│   ├── src/main/java/DoAn/BE/
+│   │   ├── auth/           # JWT authentication, refresh tokens, Google OAuth
+│   │   ├── company/        # Organization management, roles, subscription plans
+│   │   ├── hrm/            # Employees, contracts, leave requests, attendance, payroll
+│   │   ├── project/        # Projects, sprints, issues, Kanban boards
+│   │   ├── timetracking/   # Work logs and time reports
+│   │   ├── calendar/       # Calendar events and attendees
+│   │   ├── storage/        # File uploads and Google Drive integration
+│   │   ├── notification/   # In-app notifications and email triggers
+│   │   ├── analytics/      # HR and project metrics
+│   │   ├── audit/          # Activity and audit logging
+│   │   └── common/         # Shared configs, security, filters, exceptions
+│   ├── docs/               # PostgreSQL schema DDL, indexes, and seed scripts
+│   ├── Dockerfile
+│   └── pom.xml
+├── frontend-web-v2/
+│   ├── src/
+│   │   ├── app/            # App entry and providers
+│   │   ├── features/       # Domain feature modules
+│   │   ├── pages/          # Route-level views
+│   │   ├── layouts/        # Auth and dashboard layouts
+│   │   └── shared/         # Reusable UI components, hooks, stores
+│   ├── Dockerfile
+│   └── package.json
+├── .github/workflows/      # CI/CD build & deploy pipeline
+├── docker-compose.yml      # Full-stack PostgreSQL + Backend + Frontend setup
+└── render.yaml             # Render deployment configuration
+```
+
+## Getting Started
+
+### Option 1: Docker Compose
+
+```bash
+docker compose up --build
+```
+
+- Frontend: `http://localhost`
+- Backend API: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+
+### Option 2: Local Development
+
+**1. Backend (Spring Boot)**
+
+Create `BE/.env` with your PostgreSQL and JWT settings (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`), initialize the schema using `BE/docs/01_setup.sql`, then run:
+
 ```bash
 cd BE
-# Set up .env with your DB credentials
 ./mvnw spring-boot:run
 ```
 
-**Frontend:**
+**2. Frontend (React + Vite)**
+
 ```bash
 cd frontend-web-v2
 npm install
 npm run dev
 ```
 
-## Project layout
-
-```
-BE/
-├── src/main/java/DoAn/BE/
-│   ├── auth/       # JWT, login, OAuth
-│   ├── company/    # Multi-tenant logic, plans
-│   ├── hrm/        # Employees, leaves, salary
-│   ├── project/    # Issues, sprints, boards
-│   ├── chat/       # WebSocket messaging
-│   └── common/     # Shared stuff (exceptions, utils)
-
-frontend-web-v2/
-├── src/
-│   ├── pages/      # Route-based pages
-│   ├── features/   # Feature modules
-│   ├── shared/     # Reusable components, stores
-│   └── layouts/    # Dashboard, auth layouts
-```
-
-## Some implementation details
-
-**Multi-tenancy:** Each request carries a company ID in JWT. A Hibernate filter automatically scopes all queries to that company.
-
-**Role system:** Users can belong to multiple companies with different roles. Roles are: Owner, Admin, HR Manager, Project Manager, Member.
-
-**Feature flags:** 3-layer check - sidebar hides disabled features, route guards block direct access, backend throws 403 if someone bypasses frontend.
-
-**Caching:** Used Caffeine for frequently accessed data (departments, positions). Redis available for distributed setup.
-
-## What I learned
-
-- Designing multi-tenant architecture from scratch
-- Handling complex authorization (company roles + fine-grained permissions)
-- Optimizing JPA queries (N+1 problems, batch fetching)
-- Building real-time features with WebSocket
-
-## Notes
-
-This is a graduation project, not production-ready. Some corners were cut for time constraints, but the core architecture is solid.
+Frontend runs at `http://localhost:5173`.
